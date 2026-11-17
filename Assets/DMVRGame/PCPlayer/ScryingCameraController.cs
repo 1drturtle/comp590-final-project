@@ -20,6 +20,8 @@ public class ScryingCameraController : MonoBehaviour
 
     private int roomIndex;
     private int viewpointIndex;
+    public int SelectedRoomIndex => roomIndex;
+    public event Action<int> RoomSelected;
 
     private void Start()
     {
@@ -70,7 +72,8 @@ public class ScryingCameraController : MonoBehaviour
 
         roomIndex = index;
         SelectViewpoint(0);
-    }
+        RoomSelected?.Invoke(index);
+}
 
     public void SelectViewpoint(int index)
     {
