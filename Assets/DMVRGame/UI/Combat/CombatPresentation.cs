@@ -45,6 +45,12 @@ public class CombatPresentation : MonoBehaviour
     [SerializeField]
     private TrapPlacementController _traps;
 
+    [Header("Realtime attacks")]
+    [SerializeField] private RealtimeAttackController _attacks;
+    [SerializeField] private UnityEngine.UI.Button _poisonButton;
+    [SerializeField] private UnityEngine.UI.Button _boulderButton;
+    [SerializeField] private UnityEngine.UI.Text _attackStatus;
+
     [SerializeField]
     private int _indicatorCapacity = 64;
 
@@ -95,6 +101,10 @@ public class CombatPresentation : MonoBehaviour
         _beholderButton.onClick.AddListener(_run.SpawnBeholder);
         _restartButton.onClick.AddListener(_run.RestartEntireRun);
         _trapButton.onClick.AddListener(_placement.SelectTrap);
+        if (_poisonButton != null) _poisonButton.onClick.AddListener(_placement.SelectPoison);
+        if (_boulderButton != null) _boulderButton.onClick.AddListener(_placement.SelectBoulder);
+        if (_poisonButton != null) _poisonButton.GetComponentInChildren<UnityEngine.UI.Text>(true).text = "Poison";
+        if (_boulderButton != null) _boulderButton.GetComponentInChildren<UnityEngine.UI.Text>(true).text = "Boulder";
         _chestButton.GetComponentInChildren<UnityEngine.UI.Text>(true).text = "Chest";
         _beholderButton.GetComponentInChildren<UnityEngine.UI.Text>(true).text = "Beholder";
         _trapButton.GetComponentInChildren<UnityEngine.UI.Text>(true).text = "Trap";
@@ -123,6 +133,8 @@ public class CombatPresentation : MonoBehaviour
         _beholderButton.onClick.RemoveListener(_run.SpawnBeholder);
         _restartButton.onClick.RemoveListener(_run.RestartEntireRun);
         _trapButton.onClick.RemoveListener(_placement.SelectTrap);
+        if (_poisonButton != null) _poisonButton.onClick.RemoveListener(_placement.SelectPoison);
+        if (_boulderButton != null) _boulderButton.onClick.RemoveListener(_placement.SelectBoulder);
     }
 
     private void AddEnemy(MonsterBrain enemy)
@@ -351,6 +363,18 @@ public class CombatPresentation : MonoBehaviour
             _placement.Selected == CursorPlacementController.Tool.Trap
                 ? new Color(0.65f, 0.35f, 0.8f)
                 : new Color(0.45f, 0.24f, 0.57f);
+        if (_attacks != null && _poisonButton != null && _boulderButton != null)
+        {
+            _poisonButton.interactable = _attacks.CanCast(false);
+            _boulderButton.interactable = _attacks.CanCast(true);
+            _poisonButton.image.color = _placement.Selected == CursorPlacementController.Tool.Poison
+                ? new Color(0.35f, 0.7f, 0.3f) : new Color(0.2f, 0.4f, 0.18f);
+            _boulderButton.image.color = _placement.Selected == CursorPlacementController.Tool.Boulder
+                ? new Color(0.7f, 0.55f, 0.3f) : new Color(0.4f, 0.3f, 0.18f);
+            if (_attackStatus != null)
+                _attackStatus.text = "LIVE ATTACKS — active room only\nPoison: " + _attacks.Status(false)
+                    + " | Boulder: " + _attacks.Status(true);
+        }
         _restartButton.gameObject.SetActive(!_run.Playing);
         _restartButton.interactable = _run.State != DungeonRunController.RunState.Restarting;
     }

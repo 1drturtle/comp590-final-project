@@ -11,7 +11,12 @@ public class CursorPlacementController : MonoBehaviour
         Chest,
         Beholder,
         Trap,
+        Poison,
+        Boulder,
     }
+
+    [SerializeField]
+    private RealtimeAttackController _attacks;
 
     [SerializeField]
     private DungeonRunController _run;
@@ -118,6 +123,8 @@ public class CursorPlacementController : MonoBehaviour
     private void OnEnemyTool(bool flying) => Select(flying ? Tool.Beholder : Tool.Chest);
 
     public void SelectTrap() => Select(Tool.Trap);
+    public void SelectPoison() => Select(Tool.Poison);
+    public void SelectBoulder() => Select(Tool.Boulder);
 
     public void Select(Tool tool)
     {
@@ -183,6 +190,10 @@ public class CursorPlacementController : MonoBehaviour
             reason = "Wrong room floor";
             return false;
         }
+        if (Selected == Tool.Poison)
+            return _attacks.ValidatePoison(index, hit.point, out position, out reason);
+        if (Selected == Tool.Boulder)
+            return _attacks.ValidateBoulder(index, hit.point, out _, out _, out reason);
         return Selected == Tool.Trap
             ? _traps.Validate(index, hit.point, out position, out reason)
             : _run.ValidateEnemyPlacement(
@@ -210,26 +221,50 @@ public class CursorPlacementController : MonoBehaviour
         bool valid = TryPointer(_pointer, out var point, out var reason);
         _preview.gameObject.SetActive(reason != "Pointer over UI" && reason != "Outside PC camera");
         _preview.transform.position = point;
+        if (Selected == Tool.Boulder && _attacks.Geometry.Boulder(
+            _run.Rooms[_scrying.SelectedRoomIndex], point, _attacks.BoulderRadius,
+            out var laneStart, out var laneEnd, out _))
+        {
+            _preview.useWorldSpace = true;
+            _preview.loop = false;
+            _preview.positionCount = 5;
+            var direction = (laneEnd - laneStart).normalized;
+            var side = Vector3.Cross(Vector3.up, direction);
+            var tip = laneEnd + Vector3.up * 0.07f;
+            _preview.SetPosition(0, laneStart + Vector3.up * 0.07f);
+            _preview.SetPosition(1, tip);
+            _preview.SetPosition(2, tip - direction * 0.8f + side * 0.5f);
+            _preview.SetPosition(3, tip);
+            _preview.SetPosition(4, tip - direction * 0.8f - side * 0.5f);
+        }
+        else
+        {
+            _preview.useWorldSpace = false;
+            _preview.loop = true;
+            _preview.positionCount = 32;
+            float radius = Selected == Tool.Poison ? _attacks.PoisonRadius : 0.65f;
+            for (int i = 0; i < 32; i++)
+            {
+                float angle = i * Mathf.PI * 2 / 32;
+                _preview.SetPosition(i, new Vector3(Mathf.Cos(angle) * radius, 0.05f, Mathf.Sin(angle) * radius));
+            }
+        }
         _preview.startColor = _preview.endColor = valid ? Color.green : Color.red;
-        Status =
-            Selected
-            + ": "
-            + (valid ? "Click floor to place" : reason)
+        Status = Selected + ": " + (valid ? (Selected == Tool.Boulder ? "Click to choose lane" : "Click floor") : reason)
             + " | right-click/Esc cancels";
         if (_pending)
         {
             _pending = false;
             if (!valid || Time.frameCount <= _selectedFrame + 1)
                 return;
-            bool placed =
-                Selected == Tool.Trap
-                    ? _traps.TryPlace(_scrying.SelectedRoomIndex, point, out reason)
-                    : _run.TryPlaceEnemy(
-                        _scrying.SelectedRoomIndex,
-                        Selected == Tool.Beholder,
-                        point,
-                        out reason
-                    );
+            if (Selected == Tool.Poison)
+                _attacks.TryCastPoison(_scrying.SelectedRoomIndex, point, out reason);
+            else if (Selected == Tool.Boulder)
+                _attacks.TryCastBoulder(_scrying.SelectedRoomIndex, point, out reason);
+            else if (Selected == Tool.Trap)
+                _traps.TryPlace(_scrying.SelectedRoomIndex, point, out reason);
+            else
+                _run.TryPlaceEnemy(_scrying.SelectedRoomIndex, Selected == Tool.Beholder, point, out reason);
             Status = reason;
         }
     }

@@ -25,6 +25,16 @@ public class DungeonRoom : MonoBehaviour
 
     [SerializeField]
     private Bounds[] _trapSafeZones = new Bounds[0];
+    [Header("Realtime boulder path")]
+    [SerializeField]
+    private Transform _boulderEntrance;
+
+    [SerializeField]
+    private Transform _boulderExit;
+
+    public Transform BoulderEntrance => _boulderEntrance;
+    public Transform BoulderExit => _boulderExit;
+
     public Bounds[] TrapSafeZones => _trapSafeZones;
 
     public void SetTrapSafeZones(Bounds[] zones) => _trapSafeZones = zones;

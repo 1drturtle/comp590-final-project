@@ -557,3 +557,133 @@ Click floor to place • Right-click/Esc cancel
 
 ## Revision Scope Boundaries
 This revision supersedes earlier fixed-socket manual spawning, active-room reinforcements, automatic later-room waves, two-extra budgets, six-enemy global placement cap and the no-traps exclusion. It adds future-room preparation with independent three-enemy/three-trap total limits and a room-1 exit gated by three enemies plus 30 seconds. No networking, vendor/package source edits, new input backend, TMP migration, body/controller tracking fabrication, permanent tracking-validity bypass, extra movement controller for real VR, placement in occupied/visited rooms, new light-baking workflow, purchases, bosses or unrelated mechanics. Ordered room clearing, existing combat/pickups, successful-placement cooldowns and full-run reset safety remain preserved.
+
+---
+
+# Project Overview
+## Extension: PC realtime poison circle and rolling boulder
+- Game Title: Existing `comp590-final`; unchanged.
+- High-Level Concept: Give the PC dungeon director two active attacks against the VR adventurer during a live room encounter: a temporary poison area and a dodgeable boulder rolling from the far exit side toward the entrance. Keep existing enemy/trap preparation separate from realtime attacks.
+- Players: Existing local PC director and VR human adventurer versus AI; no networking or second health system.
+- Inspiration / Reference Games: None supplied; preserve current asymmetric fantasy dungeon gameplay.
+- Tone / Art Direction: Existing low-poly fantasy; readable green poison floor effect and a faceted stone boulder, with visible warnings for both players.
+- Target Platform: Preserve StandaloneOSX and current VR integration. Actual headset validation remains separate.
+- Screen Orientation / Resolution: Existing landscape PC presentation and stereo VR; do not change project resolution.
+- Render Pipeline: Existing URP, Unity 6000.6.7f1.
+
+## Confirmed decisions and precedence
+- User selected **click-to-aim**: choose Poison or Boulder, then click the active room floor.
+- User selected **exit toward entrance** boulder travel. The click selects the lateral lane, not the launch depth or camera-relative direction.
+- This extension permits these two live attacks in the occupied active uncleared room only. It does NOT relax future-room rules for existing hidden traps or enemy preparation.
+- Preserve actual current scripts if they differ from historical sections above. Verified current room 1 clears after its grace timer; later rooms require at least one defeated enemy and zero living enemies. Do not restore earlier starting-wave/empty-room rules as part of this feature.
+- Preserve the already implemented beholder ranged projectiles and existing combat, pickup and reset behavior.
+
+# Game Mechanics
+## Core Gameplay Loop
+1. PC observes the adventurer's active room and selects Poison or Boulder.
+2. Hovering the floor previews the poison footprint or the complete boulder lane, with a reason when invalid.
+3. A valid click commits one attack and starts that attack's cooldown. Both PC and VR see a brief warning before damage becomes possible.
+4. VR escapes the poison circle or dodges the rolling boulder while continuing the encounter. The PC waits for cooldowns or switches to preparation tools.
+5. Room clear, room change, run finish, restart or controller disable immediately cancels the affected live attacks. These effects never count as monsters or hold exits closed.
+
+### Tunable starting balance (not fixed user requirements)
+| Attack | Initial settings | Behavior |
+|---|---|---|
+| Poison | Radius 1.5 m; warning 0.8 s; damaging lifetime 6 s; 4 damage every 0.5 s; cooldown 10 s | 8 HP/s while grounded inside the circle; no lingering poison after leaving |
+| Boulder | Radius 0.65 m; warning 1 s; speed 4 m/s; 20 impact damage; cooldown 12 s | Fixed straight lane from exit side to entrance side; one player hit per boulder |
+- Separate global cooldowns span camera/room switches and charge only a successful commit, not selection or invalid clicks. Do not spend enemy/trap slots.
+- Limit to one active poison and one active boulder, including warnings. Reject another of the same type while it exists; no poison stacking or per-frame boulder damage.
+- Environmental damage bypasses the directional shield and uses existing `ReceiveEnvironmentalDamage`, so protection buffs still reduce damage. No forced headset movement or knockback.
+- Allow poison aimed at the player's current floor position: the warning is its dodge window. Do not reuse enemy/trap near-player exclusion rules that would prevent an aimed attack.
+- Cast only while run is Playing, selected room equals ActiveRoomIndex, room is visited and uncleared, player is alive, and a valid gameplay target is currently inside that room. Reject future rooms, backtracked rooms, corridors and finished runs.
+
+### Poison mechanics
+- Validate the full circular footprint against owning room floor and solid obstruction boundaries; reject clipping walls, unsupported floor or protected doorway approach volumes. Do not silently snap to a distant NavMesh point.
+- Warning ring/fill visible to both players; transition to a green translucent floor patch with low-cost mist or particles. Keep the floor readable; no full-screen shader, new lighting or postprocessing dependency.
+- Use canonical snapshot Feet, Grounded and vertical floor tolerance, plus a same-room check. No SDK hand-trigger damage.
+- Tick at fixed game-time intervals while inside. Leaving, tracking loss, airborne state or teleport discontinuity resets eligibility/tick history; returning does not apply banked damage. First tick occurs after a full interval, not on creation.
+- Handle frame hitches with a bounded tick policy: at most one tick per update, schedule the next from current game time, and never replay missed ticks after tracking loss or pause. Mark/update tick state before damage callbacks because lethal damage may end the run immediately.
+- Never sweep the teleport path through poison; only the current/landing position may become eligible.
+
+### Boulder mechanics and movement approach
+- **Selected implementation:** deterministic scripted translation plus visual rotation and swept collision. Predictable straight travel and analytic player hits match the canonical tracked target; no new physics player body or NavMesh rebake. Costs explicit sweep/collision logic.
+- **Alternative:** dynamic Rigidbody rolling with continuous collision detection. Gives physical bumps and natural slope behavior, but floor/prop collisions can derail the requested lane, yield nondeterministic damage, or require additional SDK body-collider integration. Not selected for this fixed-room traversal attack.
+- Author explicit entrance/exit travel anchors per room, derived from verified geometry and room order, so direction never depends on the PC camera. Current rooms progress along +Z; exit-to-entrance is -Z. Confirm first/final room anchors explicitly.
+- Project the clicked floor point onto the lateral axis of those anchors. Start/end inside room bounds with radius/skin margins. Boulder centre stays at floor height + radius + small clearance; the click does not start a boulder next to the player.
+- Preview the complete lane and arrow on PC; show the warning lane/spawn indicator in VR too after committing.
+- Validate radius clearance and continuous supported floor along the lane, excluding genuine floor surfaces from obstacle checks while retaining walls/solid props. Reject blocked lanes with a readable reason rather than rolling through scenery or into locked gates.
+- Rotate the visual around the rolling axis by travelled distance/radius; keep the faceted mesh aligned with its collision radius.
+- During travel sweep the boulder volume from previous to next position. Clip at the first solid wall/prop, then compare against a small canonical player hurt volume so low frame rates cannot tunnel through the adventurer or hit through walls.
+- Use only current player position after discontinuities; do not connect old/new player positions across teleport/recenter. Require same room and valid tracking. No physical rig pushing.
+- Mark player-hit state before calling environmental damage. Continue visual travel after the single hit, but never damage again; terminate on obstacle, endpoint, timeout, room/run invalidation or reset.
+
+## Controls and Input Methods
+- Verified project activeInputHandler=2 (Both). `CursorPlacementController` already uses event-driven InputActions for mouse position, left click and right-click/Escape cancellation; extend this single owner rather than add conflicting actions or legacy polling.
+- `[Poison]` / `[Boulder]` select new tools. Left-click valid floor commits; right-click/Escape cancels. Preserve Chest/Beholder/Trap behavior and existing Q/E room and A/D viewpoint controls.
+- Preserve UI raycast rejection, camera pixel-rect checks, same-frame selection suppression, focus-loss cancellation and room-selection cancellation. Revalidate at commit time, including room clear/death races.
+
+# UI
+Preserve existing camera-isolated uGUI, Text/LegacyRuntime font and EventSystem. No TMP migration or UI framework change.
+```
+[Chest] [Beholder] [Trap]       (existing preparation)
+[Poison] [Boulder]             (new realtime attacks)
+Live attacks: active room only
+Poison: Ready / 7.2s    Boulder: Ready / 9.1s
+Selected: Boulder — click floor to choose lane
+Right-click / Esc cancels
+```
+- Keep action captions readable; use a second row rather than squeezing five buttons into the existing three-button footprint. Inspect panel bounds before resizing status text or controls.
+- Buttons show readiness/disabled reason when viewing another room, no valid player target, room cleared or run finished. Selected tool remains highlighted; status updates when an effect or cooldown ends.
+- Cursor preview is PC-only and non-raycastable. Committed telegraphs and damaging visuals must be visible in both VR eyes and PC camera, on appropriate existing world layers rather than the PC marker layer 11.
+- Poison warning and boulder lane use shape/direction cues and short labels in addition to color. Keep existing HP, trap/enemy counters, restart and scrying controls unobstructed.
+
+# Key Asset & Context
+## Verified current architecture
+- `Assets/Scene.unity`: ten axis-aligned rooms from Z=2 to Z=200; first room 24x18 m, remaining rooms 18x18 m, floor near Y=0. Forward outgoing corridors are +Z. Existing `Dungeon Campaign` holds run/presentation; `PC Cursor and Traps` holds enabled placement controller.
+- `PCPlayer/CursorPlacementController.cs`: owns marked floor lookup, mouse InputActions, PC preview, UI suppression, validation and commit. Current Tool enum None/Chest/Beholder/Trap.
+- `Traps/TrapPlacementController.cs` / `FloorTrap.cs`: future-room placement and single-use hidden environmental damage; keep unchanged unless minimal shared helper extraction is justified.
+- `Combat/VRCombatRig.cs`: `GameplayTarget` currently uses real `HeadValid`; exposes Feet/Hurt/Grounded/Discontinuous/Revision. `ReceiveEnvironmentalDamage(float, Vector3)` validates live target and applies protection. No functioning editor simulation source appears in the current snapshot getter; do not assume one exists or add a permanent tracking bypass.
+- `Dungeon/DungeonRoom.cs`: RoomBounds, CorridorBounds, WhenCleared and metadata. Add explicit boulder path anchors rather than infer direction from viewpoint transforms.
+- `Dungeon/PlacementValidator.cs`: enemy/trap validator has fixed 0.65 m radius and 2/3 m player exclusions; unsuitable as-is for live attacks. Use separate realtime validation instead of weakening existing trap/enemy rules.
+- `UI/Combat/CombatPresentation.cs`: current uGUI button callbacks and periodic status text; extend this presentation path and preserve listener cleanup.
+- Read-only AssetDatabase dependency inspection confirms Scene.unity directly references the affected controllers, floor markers and combat systems. Script assets have no asset-level dependencies; inspect code callers and all scene/prefab references during approved preflight as well.
+
+## Proposed additions
+Under `Assets/DMVRGame/PCPlayer/Attacks/`:
+- `RealtimeAttackController.cs`: validation/commit authority, independent cooldowns, active-effect tracking, cleanup and UI-facing status; public APIs such as `ValidatePoison`, `TryCastPoison`, `ValidateBoulder`, `TryCastBoulder` with explicit room index, point, resolved geometry and reason.
+- `PoisonCircleAttack.cs`: warning, lifetime, bounded damage ticks and target eligibility.
+- `RollingBoulderAttack.cs`: warning, deterministic roll, collision sweep and once-only impact.
+- `RealtimeAttackValidator.cs`: live-room eligibility, footprint/support tests and lane clearance; share only geometry utilities that do not alter preparation legality.
+- `Prefabs/PoisonCircle.prefab`, `Prefabs/RollingBoulder.prefab`; project-owned green translucent/unlit and stone URP materials. Use simple reusable primitive/procedural visuals; no asset purchases or generation-service dependency.
+
+## Existing files to modify
+- `PCPlayer/CursorPlacementController.cs`: Poison/Boulder tools and shared floor-ray path dispatch; ring/lane preview, new selection entry points and commit calls.
+- `UI/Combat/CombatPresentation.cs`: attack controller/buttons, cooldown/availability labels, selected state and symmetric event cleanup.
+- `Dungeon/DungeonRoom.cs`: explicit boulder entrance/exit references or equivalent authored travel data.
+- `Assets/Scene.unity`: attack controller, prefab references, all ten room path anchors, two buttons and minimal panel layout changes.
+- Relevant existing project-owned dungeon/UI editor authoring code: only keep reusable scene setup consistent; do not rerun full scene rebuild or change room themes/navigation.
+- `Dungeon/README.md`: controls, direction, balance fields, lifetime and test limitations.
+- Existing plan file refined in place; no new plan requested.
+
+# Implementation Steps
+1. **Preflight references and impacts.** Inspect actual scene/prefab dependencies and code callers before edits. Verify all button/controller references, PC/VR camera masks, floor marker bounds, solid collider layers, current health/buffs and reset ordering. Measure each room's entrance/exit and floor/prop clearance. Dependencies: approval of this extension.
+2. **Create geometry/eligibility and lifecycle controller.** Add RealtimeAttackController/Validator with one validate/commit authority, two successful-cast cooldowns, one-active-per-type limits and BeforeResetRun cleanup. Subscribe to room clear, detect active-room/run invalidation and clean on disable. Keep preparation rules and progression unchanged. Dependencies: Step 1.
+3. **Author boulder paths and reusable visuals.** Add two travel anchors per room and wire data on DungeonRoom. Create shared low-cost poison warning/active visuals and faceted boulder prefabs/materials; warnings visible to both players, previews PC-only. No colliders/nav obstacles on poison or UI. Dependencies: Steps 1–2.
+4. **Implement poison warning and damage ticks.** Use current snapshot/ground/floor eligibility, delayed activation, fixed bounded tick schedule, protection-aware environmental damage, no stacked effects or banked ticks. Cancel on room/run lifecycle and handle damage callbacks safely. Dependencies: Steps 2–3.
+5. **Implement deterministic boulder rolling.** Resolve lane from click and authored anchors, validate full supported path, show warning, advance at tuned speed, rotate by travelled distance, sweep solid obstacles and canonical player hurt volume in distance order. Apply damage once, finish at endpoint/obstacle/timeout and clean on invalidation. Dependencies: Steps 2–3.
+6. **Extend existing PC input/preview owner.** Add Poison/Boulder tool enum/selectors and validator/commit dispatch without duplicating input listeners. Distinguish circle preview radius and directional lane; preserve UI/focus/cancel/room-change behavior. Revalidate on click and charge only successful casts. Dependencies: Steps 2–5.
+7. **Wire new buttons and presentation.** Add second-row controls and ready/cooldown/reason states through CombatPresentation; preserve font, camera isolation and scrying/restart functionality. Update reusable authoring only where affected. Save prefabs/scene. Dependencies: Steps 3–6.
+8. **Test, tune and document.** Run isolated multi-frame Play Mode tests with explicitly simulated canonical target setup where needed, never production tracking fabrication. Exercise input/UI and visually inspect PC and VR-camera output; device comfort needs real headset checks. Remove temporary harnesses, update README and report verified versus blocked tests. Dependencies: Steps 1–7.
+
+# Verification & Testing
+- **Eligibility/commits:** active uncleared observed room with live valid player accepts attacks; future/backtracked/cleared rooms, corridors, no tracking, dead player and non-Playing run reject. Invalid clicks never start cooldown. Race room clear/death with commit; no post-clear spawn.
+- **Input/UI:** selecting a button does not cast behind UI; one valid click creates one attack. UI, wall, prop, ceiling and outside-camera clicks fail. Right-click/Escape/focus loss cancel. Q/E room and A/D viewpoints remain intact; cooldown cannot be bypassed by selection/view switching. Existing preparation retains its own budgets/rules.
+- **Poison:** no damage in warning or immediately at creation; stationary valid grounded target loses 4 HP per 0.5 s after eligibility starts; leaving halts damage, returning waits a fresh interval. Outside radius, floor-height mismatch, airborne, wrong room and invalid tracking do not tick. Protection halves damage; shield does not block. Test radius edge, teleport landing versus swept path, frame hitch, expiry and lethal tick reentrancy.
+- **Boulder:** all ten room paths point exit-to-entrance independent of PC viewpoint; clicked X/lateral lane respected. Reject unsupported/blocked paths and wall-adjacent lanes at radius margins. Visual rotation matches travel. Player impact is exactly 20 HP once (10 with protection); dodge and teleport avoid false swept-player hits; no tunneling at low FPS, no through-wall hit, no hand-collider damage or headset push. Stops at endpoint/first obstacle and never enters corridor or next room.
+- **Cooldown/caps:** separate 10/12 s defaults charged once per valid commit; reject second active effect of same type, no stacking or frame damage spam, enemy/trap slots unchanged. Full restart resets both timers; room switching alone does not.
+- **Lifecycle:** room clear/change, defeat, victory, restart and component disable remove warning/active visuals and prevent all further damage. Repeated enable/disable/restart has no duplicate listeners or orphan objects.
+- **Presentation:** new captions fit panel at current resolution and narrower landscape; HP/status/restart/scrying controls remain unobstructed. PC preview only on PC; committed poison and lane/spawn warning visible in both eyes and PC with no magenta materials, floor z-fighting or excessive opaque mist.
+- **Regression/performance:** beholder projectiles, sword/shield, pickup protection, trap preparation and current progression unchanged. Bound effects/queries, cache references, no per-frame whole-scene searches, runtime navigation rebake, package install or vendor changes. Actual headset comfort/performance is not claimed without device validation.
+
+## Extension Scope Boundaries
+Adds only two PC live-room attacks and their input/UI/visuals. Does not introduce networking, PC avatar/health, camera shake, knockback, dynamic dungeon physics, poison persistence after leaving, stacking, new player collision authority, package changes, real tracking bypasses or unrelated corrections to historical plan versus current game behavior.
