@@ -102,7 +102,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Health
   _maximum: 45
-  _enemy: 1
 --- !u!195 &2491220740207907365
 NavMeshAgent:
   m_ObjectHideFlags: 0
@@ -141,10 +140,12 @@ MonoBehaviour:
   _hoverBody: {fileID: 5005514579091531468}
   _animator: {fileID: 997654209886117842}
   _attackDamage: 10
-  _reach: 1.7
+  _reach: 8
   _windup: 0.6
   _recovery: 1.4
   _hoverRadius: 0.6
+  _projectilePrefab: {fileID: 5693407906613382871, guid: b6a87f60966294cf3949b64a09bb396a, type: 3}
+  _projectileSpawnOffset: 0.7
   _walls:
     serializedVersion: 2
     m_Bits: 1

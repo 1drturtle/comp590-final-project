@@ -34,6 +34,13 @@ public class MonsterBrain : MonoBehaviour
     [SerializeField]
     private float _hoverRadius = 0.6f;
 
+    [Header("Ranged attack (leave empty for melee)")]
+    [SerializeField]
+    private BeholderProjectile _projectilePrefab;
+
+    [SerializeField]
+    private float _projectileSpawnOffset = 0.7f;
+
     [SerializeField]
     private LayerMask _walls = 1;
     private VRCombatRig _target;
@@ -148,7 +155,20 @@ public class MonsterBrain : MonoBehaviour
             {
                 if (visible)
                 {
-                    _target.ReceiveAttack(_attackDamage, AttackOrigin, _reach);
+                    if (_projectilePrefab != null)
+                    {
+                        Vector3 direction = (_target.GameplayTarget.Hurt - AttackOrigin).normalized;
+                        Vector3 origin = AttackOrigin + direction * _projectileSpawnOffset;
+                        if (!Physics.Linecast(AttackOrigin, origin, _walls, QueryTriggerInteraction.Ignore))
+                        {
+                            var projectile = Instantiate(_projectilePrefab, origin, Quaternion.LookRotation(direction));
+                            projectile.Launch(this, _target, direction, _attackDamage, _walls);
+                        }
+                    }
+                    else
+                    {
+                        _target.ReceiveAttack(_attackDamage, AttackOrigin, _reach);
+                    }
                 }
 
                 _phase = AttackPhase.Recovery;
@@ -180,6 +200,12 @@ public class MonsterBrain : MonoBehaviour
             _phaseEnd = Time.time + _windup;
             Play("Attack");
             CombatSignals.Show("!", IndicatorPoint, Color.red);
+            return;
+        }
+        if (_projectilePrefab != null && visible && distance <= _reach)
+        {
+            _agent.isStopped = true;
+            Play("Idle");
             return;
         }
         _agent.isStopped = false;
