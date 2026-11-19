@@ -6,19 +6,20 @@
 - [x] Add camera switching for the first room.
 - [ ] Verify PC controls work while the VR player is active.
 - [X] Add cameras for each new room.
-- [X] Add a resource budget and display.
-  - NOTE: Current implementation is a basic cooldown for spawns. Determine if this is balanced or if this should be changed.
+- [x] Add per-room placement limits and cooldowns.
 - [X] Select and place monsters and traps during the run.
 - [X] Show valid placement locations and placement feedback.
-- [X] Add placement limits and balance the PC player's abilities.
+- [x] Add placement limits for the PC player's abilities.
+- [ ] Playtest and balance placement limits and cooldowns.
 
 ## VR Player
 
 - [x] Create the VR player view.
 - [ ] Test movement, combat and comfort in the headset.
 - [X] Add health and damage feedback.
-- [X] Add one melee weapon with reliable hit detection.
-- [X] Add shield in offhand which can reliably defend against enemy attacks.
+- [x] Add melee weapon hit detection.
+- [x] Add an offhand shield that can block attacks.
+- [ ] Verify weapon and shield reliability with tracked controllers.
 - [X] Add a way to claim the prize or reach the exit.
 - [ ] Polish combat, movement, and interaction feedback.
 
@@ -47,15 +48,15 @@
 - [X] Add activation, damage or hazard behavior, and feedback.
   - NOTE: Current implementation does flat damage to player. Test to see if additional effects may be more entertaining.
 - [X] Make the trap placeable by the PC player.
-- [ ] Give the VR player a fair chance to recognize and avoid it.
-  - NOTE: It is currently invisible to the VR player, may want to adjust current implementation.
+- [x] Add a visible pressure plate to the trap.
+- [ ] Playtest pressure-plate visibility and fairness in the headset.
 - [ ] Add more trap types after the first works.
 
 ## Match and Game Flow
 
 - [X] Add a match start and restart.
-- [ ] Trigger a VR win when the player claims the prize or reaches the exit.
-- [ ] Trigger a PC win when the VR player dies.
+- [x] Trigger a VR win when the player reaches the pedestal after clearing the final room.
+- [x] Trigger a PC win when the VR player dies.
 - [ ] Show the result clearly to both players.
 - [ ] Test a full match from start through restart.
 
@@ -67,3 +68,4 @@
 - [ ] Playtest with two people and balance both roles.
 - [ ] Test performance and comfort on the PC and headset together.
 - [ ] Prepare a reliable course demo build.
+- [ ] Record a narrated two-player walkthrough and add its link to the GDD.

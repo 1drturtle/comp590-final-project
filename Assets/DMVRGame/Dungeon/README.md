@@ -1,52 +1,28 @@
-# Ten-room dungeon campaign
+# Dungeon campaign
 
-Open `Assets/Scene.unity`. The existing VR rig, mercenary avatar and locomotion remain in place.
+Open `Assets/Scene.unity`, the enabled build scene. The campaign connects ten rooms from the starting keep to the crown sanctum and the final pedestal. The VR adventurer and PC dungeon master play in the same scene with separate cameras and UI.
 
-## Play (current preparation rules)
-- **PC:** Q/E selects rooms, A/D changes viewpoint. Select **Chest**, **Beholder**, or **Trap**, then left-click an unobstructed room-floor spot under the cursor. Right-click/Escape cancels. Green/red footprints and status text show legality; clicking UI does not place behind it.
-- Prepare **unvisited future rooms only**. The room occupied by the player is sealed to placement, and leaving/backtracking never reopens its roster. Each room permits **3 total enemies and 3 total traps** per run; deaths/activations do not refund slots. Enemy and trap placements have independent shared **8-second cooldowns** spanning room changes.
-- **Room 1** starts with **three guaranteed enemies**. Its north exit opens only when **30 seconds have elapsed AND all three enemies are defeated**. Rooms 2–10 have no automatic waves: only the PC-prepared roster activates on entry. Empty rooms clear immediately. Trap-only rooms therefore clear/remove unused traps immediately; add at least one enemy if you want traps to remain active there.
-- Traps are single-use, deal **15 damage**, and are invisible to VR before activation. PC-only footprint markers show their locations. Door/entrance approaches, starting area, powerup sockets/live pickups, walls/props, other traps and player proximity are protected. Traps arm after one second and require their owning encounter to activate. Protection buffs reduce trap damage; directional shield blocking does not stop floor traps.
-- **VR:** sword is equipped to the right tracked grip and shield to the left. Swing the actual blade to damage; idle contact is harmless. Place the shield between the attack and your body, facing the attacker, to block. Weapons hide on tracking loss.
-- Random red heals restore 25 HP, orange swords grant 1.5x damage for 20 seconds, blue shields halve unblocked damage for 20 seconds. Buffs refresh rather than stack; full-health heals are not consumed.
-- Clear all rooms and approach the golden pedestal beyond room 10's exit to win. **Restart Run** resets all preparation budgets, placements, traps, health, buffs, pickups and the first-room 30-second grace period.
+## Playing a run
 
-## Headset tracking
-The editor dummy/simulation target has been removed. Enemies pursue the actual tracked VR player only. Without a connected, tracked headset, enemy pursuit/attacks, trap damage, pickup collection and player-driven progression wait for tracking, and PC status shows **WAITING FOR HEADSET**. Cursor preparation, traps, the 3/3 room limits, starting grace, wall decorations and all other game rules are unchanged.
+- The VR player begins with 100 health. The first room's gate opens after at least 30 seconds. The run controller does not automatically spawn enemies in that room.
+- In rooms 2–10, prepared enemies activate when the VR player enters. A room clears after at least one enemy in that room has been defeated and no active encounter enemies remain. If a room has no enemy, the PC player can place its first enemy after entry; the room otherwise stays locked. Traps alone do not clear a room.
+- The PC player uses Q/E to select a room and A/D to change the viewpoint. Select Chest, Beholder, or Trap and left-click a valid floor location. Right-click or Escape cancels. The footprint and status text indicate placement validity, and separate enemy and trap counts show the room limits; UI clicks do not place objects behind the UI.
+- Enemies and traps can be placed in unvisited future rooms. The first-enemy exception above also allows an enemy in the active room if none was placed there. Traps cannot be added to the active room. Each room has three enemy slots and three trap slots per run. Enemy and trap placements have separate eight-second cooldowns shared across rooms; defeating or triggering one does not refund a slot.
+- The right-hand sword damages enemies when swung; idle contact does not deal damage. Face an incoming attack with the left-hand shield between the attacker and the player to block it.
+- A floor trap has a visible, marked pressure plate matching its 0.65-metre trigger radius. It arms one second after placement and triggers once while its room is active, dealing 15 damage. A separate PC-only footprint helps identify its placement. Protection reduces the damage, but the shield does not block it. Unused traps are removed when their room clears.
+- Red pickups heal 25 health; orange pickups grant 1.5 times sword damage for 20 seconds; blue pickups halve unblocked damage for 20 seconds. Timed buffs refresh rather than stack, and a heal is not consumed at full health. Room 2 has at least one heal.
+- Clear room 10 and approach the pedestal to win. The player loses when health reaches zero. **Restart Run** resets rooms, placements, traps, pickups, health, buffs, and the opening timer.
 
-## Configuration
-- `Dungeon Campaign`: DungeonRunController, CombatPresentation, NavMeshSurface. Ordered room entries, two wrapper enemy prefabs, goal and existing locomotor are directly assigned.
-- `OVRCameraRig/VR Combat`: Health (100 HP), PlayerBuffs, VRCombatRig. Tune independent grip positions/Euler rotations, blade endpoints, speed threshold, radius and damage. Defaults assume right-hand sword and left-hand shield. Final weapon grip calibration requires the target headset/controllers.
-- Enemy wrappers: `Assets/DMVRGame/Combat/Prefabs`. Chest has 60 HP, Beholder 45 HP. MonsterBrain controls attack telegraph/recovery and movement. Supplied source clips drive project-owned controllers; root motion is disabled.
-- `Random Room Pickups`: RandomPickupSpawner. Debug Seed -1 creates a fresh random layout. Room 2 includes at least one heal for onboarding.
-- Camera layers: CombatPC (11), CombatVR (12), CombatEnemy (13), CombatEquipment (14). The existing avatar-head/comfort/ceiling layers are preserved. Separate billboard instances face PC versus VR, with world-space depth-tested canvases.
-- Room health indicators (64 paired slots, covering at most 30 prepared/active enemies plus 20 pickups) and cartoon numbers (24 paired slots) are bounded/reused. Only the observed room's enemy bars draw for PC; only active enemies draw for VR. Noninteractive labels do not raycast.
-- `PC Cursor and Traps`: CursorPlacementController and TrapPlacementController. Floor ownership and shared validator reject walls/ceilings/props and illegal placements. Room Trap Safe Zones are world-space Bounds around portal approaches; pickup sockets remain protected even without a live pickup.
-- Rooms 2–10 now have `Keep Wall Details`: shared brick courses, wall trim, extra pillar rhythm, torches and styled iron frames. Gate bars/shadow follow the real Locked exit's state in all ten rooms; the hidden opaque cube renderer does not remove its collider/carving obstacle. `DungeonStyleAuthoring.Apply()` is idempotent and does not duplicate an existing detail group.
+## Tracking and configuration
 
-## Environment and navigation
-Room 1 remains the original keep. Nine rooms extend north: armory, crystals, crypt, cistern, library, forge, alchemy vault, eye observatory and crown sanctum. Floor/corridor geometry and actual 4-metre door openings connect the rooms; theme props remain outside central routes.
+Gameplay targets the tracked VR player. When the target is invalid, enemy pursuit and attacks, trap damage, pickup collection, and tracked-player progression wait for tracking. The PC interface reports `WAITING FOR HEADSET`. Preparation and the opening timer can still run. Simulator input can supply tracking when configured; the project has no separate editor dummy target.
 
-AI Navigation **2.0.16** is pinned. NavMeshSurface uses Default-layer physics colliders under Dungeon Campaign, ignoring agents/obstacles. Existing source prefabs/materials/animations are unchanged; wrapper materials are URP copies.
+`Dungeon Campaign` holds the run controller, combat presentation, and navigation surface. Its Inspector references include the ordered rooms, enemy prefabs, goal, locomotor and teleporters. `OVRCameraRig/VR Combat` holds the player's health, buffs and combat rig. Sword and shield grip offsets, hit parameters, and orientation should be calibrated with the target controllers. See [the VR avatar README](../VRPlayer/README.md) for avatar setup.
 
-For a rebake, temporarily deactivate all `Locked exit` objects, bake the campaign surface, save its data and restore gates. Runtime gate obstacles carve closed exits. Do not bake the permanently closed gates into the floor route. Do not run `DungeonAuthoring.Build()` again on the already-authored scene; it deliberately rejects duplicates.
+`PC Cursor and Traps` owns cursor placement and the trap controller. Placement validation checks room ownership, obstacles, navigation, and protected areas; trap validation also checks other traps and live pickups. Enemy wrappers in `Assets/DMVRGame/Combat/Prefabs` use project-owned controllers and supplied monster animations. The ground monster uses the navigation mesh; the beholder follows horizontal navigation with a separately hovering body constrained by collision checks.
 
-Flying enemies use horizontal route guidance plus an independently hovering visible/hurt body and sphere-sweep wall/height constraints, rather than unrestricted aerial pathfinding. Ground enemies use the navigation mesh directly.
+The campaign uses AI Navigation 2.0.16. Its navigation surface uses Default-layer physics colliders, and closed gates carve the navigation mesh. For a rebake, temporarily deactivate the `Locked exit` objects, bake and save the surface data, then restore the gates. Do not rerun `DungeonAuthoring.Build()` on the authored scene; it rejects duplicate construction.
 
-## Historical verification (before preparation-rule revision)
-The results below describe the previous automatic-wave game, not the revised 3/3 preparation/grace rules. New revision tests are recorded separately after execution.
-Two bounded Play Mode verification runs passed. Controlled editor poses were used where headset tracking was needed; these tests do not certify real device motion accuracy.
-- All ten rooms activate their expected initial waves, clear at zero living enemies, and reject later reinforcements. Final goal wins only after the full sequence.
-- Both PC spawn buttons are wired; inactive-room requests, immediate repeated requests, and a third reinforcement are rejected. The successful spawn starts an approximately eight-second shared cooldown.
-- Ground chest and hovering beholder moved toward a controlled target; the beholder hurt body remained above the floor.
-- Health damage/heal clamping, same-slash sword-hit deduplication, intervening-wall rejection, front shield interception and rear-attack rejection passed.
-- All three pickup types collected correctly, heals could not apply twice or be wasted at full health, protection halved unblocked damage, and temporary buffs expired without stacking.
-- Defeat and victory each restarted the full campaign with exactly one initial enemy, 100 HP, no buffs and all ten exits resealed. The tested restart player feet returned to approximately (0, 0, 0.10).
-- All nine corridor connections yielded complete NavMesh paths after opening gates and allowing carving to update. Same-frame Edit Mode queries immediately after disabling carving obstacles are not valid connectivity evidence.
-- All 30 pickup sockets have clear 0.3-metre geometry clearance after correcting themed-prop overlaps. Campaign has zero missing scripts/materials and zero remaining Standard-shader assignments.
-- PC panel RectTransforms have nonzero dimensions; PC/VR presentation layers are correctly isolated for all three eye cameras and the PC camera. Exactly one EventSystem remains.
+## Verification
 
-## Verification limitations
-Real sword motion, shield grip calibration, headset comfort, Meta tracking recovery and VR frame timing require device validation. Runtime screenshot read-back could not resolve Unity 6000.6 EntityId-based texture identifiers, and multi-angle captures did not reveal the room interior; therefore perceived HUD layout/readability and final visual composition remain unverified, despite successful programmatic layout checks. Temporary test scripts/screenshots were cleaned up and the ceiling renderer was restored.
-
-The editor still reports missing AndroidPlayer platform support from Meta setup; this work does not change the build platform or install Android support.
+Earlier Play Mode checks covered a previous automatic-wave ruleset using controlled poses. They do not establish that the current preparation and room-clear rules work through a full match. Test simultaneous PC/headset input, all ten rooms, both outcomes and restart on the current build. Real sword motion, shield alignment, tracking recovery, HUD readability, comfort, and frame timing also require headset validation.

@@ -2,10 +2,17 @@ using UnityEngine;
 
 public class WristHealthWatch : MonoBehaviour
 {
-    [SerializeField] private Health _health;
-    [SerializeField] private LineRenderer _healthRing;
-    [SerializeField] private float _ringRadius = 0.027f;
-    [SerializeField] private int _ringSegments = 64;
+    [SerializeField]
+    private Health _health;
+
+    [SerializeField]
+    private LineRenderer _healthRing;
+
+    [SerializeField]
+    private float _ringRadius = 0.027f;
+
+    [SerializeField]
+    private int _ringSegments = 64;
 
     private void OnEnable()
     {
@@ -27,10 +34,10 @@ public class WristHealthWatch : MonoBehaviour
         for (int i = 0; i <= segments && segments > 0; i++)
         {
             float angle = Mathf.PI * 2f * fraction * i / segments;
-            _healthRing.SetPosition(i, new Vector3(
-                Mathf.Sin(angle) * _ringRadius,
-                0f,
-                Mathf.Cos(angle) * _ringRadius));
+            _healthRing.SetPosition(
+                i,
+                new Vector3(Mathf.Sin(angle) * _ringRadius, 0f, Mathf.Cos(angle) * _ringRadius)
+            );
         }
     }
 }

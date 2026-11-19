@@ -15,3 +15,5 @@ Configure required scene references in the Inspector, and use descriptive object
 Favor reusable gameplay components. Keep health, damage, traps, and monster behavior independent enough to reuse across different objects.
 
 Use the project's existing Unity Input System for PC and VR controls, and avoid conflicting bindings.
+
+When making project changes, update affected README files, the game design document, and `docs/TODO.md` to match the current implementation. Describe completed behavior in README files and the GDD; omit incomplete features from current-state descriptions. Track outstanding work in `docs/TODO.md`. For required but incomplete GDD content, use a bold **TODO** marker instead of explanatory placeholder prose. A requested future-work section may describe proposed additions as future work.

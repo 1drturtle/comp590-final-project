@@ -73,7 +73,7 @@ public class ScryingCameraController : MonoBehaviour
         roomIndex = index;
         SelectViewpoint(0);
         RoomSelected?.Invoke(index);
-}
+    }
 
     public void SelectViewpoint(int index)
     {

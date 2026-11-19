@@ -1,4 +1,5 @@
 using UnityEngine;
+
 public struct PlayerTargetSnapshot
 {
     public bool Valid;
