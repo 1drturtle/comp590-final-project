@@ -10,10 +10,7 @@ public class CombatPresentation : MonoBehaviour
     [SerializeField] private Camera _vrCamera;
     [SerializeField] private Font _font;
     [SerializeField] private UnityEngine.UI.Text _pcStatus;
-    [SerializeField] private UnityEngine.UI.Text _vrStatus;
     [SerializeField] private RectTransform _pcHealthFill;
-    [SerializeField] private RectTransform _vrHealthFill;
-    [SerializeField] private Transform _vrHUD;
     [SerializeField] private UnityEngine.UI.Button _chestButton;
     [SerializeField] private UnityEngine.UI.Button _beholderButton;
     [SerializeField] private UnityEngine.UI.Button _restartButton;
@@ -78,7 +75,6 @@ private void AddPickup(Pickup pickup){foreach(var slot in _indicators)if(slot.En
     private void LateUpdate()
     {
         var player=_run.Player;
-        if(_vrHUD!=null){var desired=player.Head.position+player.Head.rotation*new Vector3(0,-0.48f,1.8f);float follow=1-Mathf.Exp(-15*Time.unscaledDeltaTime);_vrHUD.position=Vector3.Distance(_vrHUD.position,desired)>1?desired:Vector3.Lerp(_vrHUD.position,desired,follow);_vrHUD.rotation=Quaternion.Slerp(_vrHUD.rotation,player.Head.rotation,follow);}
 foreach(var slot in _indicators)
         {
             if(slot.Enemy!=null&&slot.Enemy.Health.Alive)
@@ -103,7 +99,7 @@ string label=null;
         }
         if(Time.unscaledTime<_nextHUD)return;_nextHUD=Time.unscaledTime+0.1f;
         float hp=player.PlayerHealth.Current/player.PlayerHealth.Maximum;
-        _pcHealthFill.localScale=_vrHealthFill.localScale=new Vector3(hp,1,1);
+        _pcHealthFill.localScale=new Vector3(hp,1,1);
         string buffs=(player.Buffs.DamageSeconds>0?"  SWORD "+Mathf.CeilToInt(player.Buffs.DamageSeconds)+"s":"")+(player.Buffs.ProtectionSeconds>0?"  ARMOR "+Mathf.CeilToInt(player.Buffs.ProtectionSeconds)+"s":"");
         string progress="Room "+(_run.ActiveRoomIndex+1)+" / 10: "+_run.Rooms[_run.ActiveRoomIndex].Title;
         string health="HP "+Mathf.CeilToInt(player.PlayerHealth.Current)+" / "+player.PlayerHealth.Maximum+buffs;
@@ -111,15 +107,14 @@ string label=null;
         {
             int observed=_scrying.SelectedRoomIndex;var room=_run.Rooms[observed];var target=player.GameplayTarget;
             string source=target.Valid?"VR TRACKED":"WAITING FOR HEADSET";
-            string grace=_run.ActiveRoomIndex==0?"Grace "+_run.GraceRemaining.ToString("F1")+"s AND defeat "+_run.LivingCount+" enemies":"Active enemies: "+_run.LivingCount;
-string warning=room.TrapPlacements>0&&room.EnemyPlacements==0?"\nNo enemies: traps removed when empty room clears":"";
+            string grace=_run.ActiveRoomIndex==0?"Exit opens in "+_run.GraceRemaining.ToString("F1")+"s":(_run.LivingCount == 0 && !_run.Rooms[_run.ActiveRoomIndex].Cleared ? "Waiting for PC player to place a monster" : "Defeat all monsters: "+_run.LivingCount+" remaining");
+string warning=room.TrapPlacements>0&&room.EnemyPlacements==0?"\nPlace a monster to unlock this room":"";
             _pcStatus.text=health+"\nPlayer room "+(_run.ActiveRoomIndex+1)+" | View "+(observed+1)+": "+room.Title+"\n"+source+" | "+grace+"\nEnemies placed "+room.EnemyPlacements+"/3 | cooldown "+_run.CooldownRemaining.ToString("F1")+"s\nTraps placed "+room.TrapPlacements+"/3 | cooldown "+_traps.CooldownRemaining.ToString("F1")+"s\n"+_run.SpawnStatus(observed)+"\n"+_placement.Status+warning;
-            _vrStatus.text=health+"\nRoom "+(_run.ActiveRoomIndex+1)+" / 10 | Monsters: "+_run.LivingCount+"\n"+(_run.Rooms[_run.ActiveRoomIndex].Cleared?"EXIT OPEN - continue":grace);
         }
 else
         {
             string result=_run.State==DungeonRunController.RunState.Won?"VICTORY! Crown reached":_run.State==DungeonRunController.RunState.Defeated?"DEFEATED - return to room 1":"Restarting dungeon...";
-            _pcStatus.text=result+"\nRestart Entire Run to begin again.";_vrStatus.text=result+"\nAsk PC player to restart the entire run.";
+            _pcStatus.text=result+"\nRestart Entire Run to begin again.";
         }
         bool canSpawn=_run.CanSpawn(_scrying.SelectedRoomIndex);_chestButton.interactable=canSpawn;_beholderButton.interactable=canSpawn;
         _trapButton.interactable=_traps.CanPlace(_scrying.SelectedRoomIndex);

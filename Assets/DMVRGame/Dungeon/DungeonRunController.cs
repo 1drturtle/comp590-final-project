@@ -25,8 +25,9 @@ public class DungeonRunController : MonoBehaviour
     private readonly List<MonsterBrain> _spawned=new List<MonsterBrain>();
     private Oculus.Interaction.Locomotion.TeleportInteractor.AcceptDestinationComputer[] _previousFilters;
     private Oculus.Interaction.Locomotion.TeleportInteractor.AcceptDestinationComputer[] _ourFilters;
-    private int _active,_initialRemaining;
-    private float _nextSpawn,_retryWave,_graceEnd;
+    private int _active;
+    private int _defeatedInRoom;
+    private float _nextSpawn,_graceEnd;
     public event Action BeforeResetRun;
     public event Action ResetRun;
     public event Action<MonsterBrain> EnemySpawned;
@@ -66,7 +67,6 @@ private void OnEnable()
     private void LateUpdate()
     {
         if(!Playing)return;
-        if(_initialRemaining>0&&Time.time>=_retryWave){_retryWave=Time.time+0.5f;FillInitialWave();}
         CheckClear();var target=_player.GameplayTarget;
         if(target.Valid&&_rooms[_active].Cleared&&_active<_rooms.Length-1&&_rooms[_active+1].Contains(target.Feet))BeginRoom(_active+1);
         if(target.Valid&&_active==_rooms.Length-1&&_rooms[_active].Cleared&&Vector3.Distance(target.Feet,new Vector3(_goal.position.x,0,_goal.position.z))<1.6f)SetState(RunState.Won);
@@ -89,12 +89,24 @@ private void OnEnable()
     public string SpawnStatus(int observed)
     {
         if(!Playing)return "Run finished - restart from room 1";
-        if(!CanPrepare(observed))return "OCCUPIED / SEALED - prepare a future room";
+        if(!CanPlaceEnemyInRoom(observed))return "OCCUPIED / SEALED - prepare a future room";
         if(_rooms[observed].EnemyPlacements>=_enemyLimit)return "Enemy slots spent (3/3)";
         if(CooldownRemaining>0)return "Enemy cooldown "+CooldownRemaining.ToString("F1")+"s";
         return "PREPARABLE - click floor to place";
     }
-    public bool CanSpawn(int observed)=>CanPrepare(observed)&&_rooms[observed].EnemyPlacements<_enemyLimit&&CooldownRemaining<=0;
+    private bool CanPlaceEnemyInRoom(int index)
+    {
+        if (index < 0 || index >= _rooms.Length || !Playing)
+        {
+            return false;
+        }
+
+        bool awaitingFirstMonster = index == _active && index > 0 &&
+            !_rooms[index].Cleared && _rooms[index].EnemyPlacements == 0;
+        return awaitingFirstMonster || CanPrepare(index);
+    }
+
+    public bool CanSpawn(int observed)=>CanPlaceEnemyInRoom(observed)&&_rooms[observed].EnemyPlacements<_enemyLimit&&CooldownRemaining<=0;
     // Existing buttons remain compatible, but now request a placement tool rather than spawning immediately.
     public void SpawnChest()=>PlacementToolRequested?.Invoke(false);
     public void SpawnBeholder()=>PlacementToolRequested?.Invoke(true);
@@ -110,7 +122,7 @@ private void OnEnable()
     public bool TryPlaceEnemy(int index,bool flying,Vector3 point,out string reason)
     {
         if(!ValidateEnemyPlacement(index,flying,point,out var position,out reason))return false;
-        CreateEnemy(index,flying,position,false);_nextSpawn=Time.time+_spawnCooldown;reason="Placed";return true;
+        CreateEnemy(index,flying,position,index==_active);_nextSpawn=Time.time+_spawnCooldown;reason="Placed";return true;
     }
 private MonsterBrain CreateEnemy(int index,bool flying,Vector3 point,bool active)
     {
@@ -126,28 +138,48 @@ private MonsterBrain CreateEnemy(int index,bool flying,Vector3 point,bool active
     }
     private void BeginRoom(int index)
     {
-        _active=index;_rooms[index].Visited=true;
-        _initialRemaining=index==0?3:0;
-        foreach(var enemy in _spawned)if(enemy!=null&&enemy.Room==_rooms[index]&&enemy.Health.Alive)ActivateEnemy(enemy);
-        if(index==0)FillInitialWave();else CheckClear();
-    }
-    private void FillInitialWave()
-    {
-        while(_initialRemaining>0)
+        _active = index;
+        _rooms[index].Visited = true;
+        _defeatedInRoom = 0;
+
+        foreach (var enemy in _spawned)
         {
-            bool spawned=false;foreach(var socket in _rooms[0].Spawns)
+            if (enemy != null && enemy.Room == _rooms[index] && enemy.Health.Alive)
             {
-                if(!NavMesh.SamplePosition(socket.position,out var hit,0.8f,NavMesh.AllAreas))continue;
-                if(Physics.CheckSphere(hit.position+Vector3.up*0.85f,0.65f,_walls|(1<<13),QueryTriggerInteraction.Collide))continue;
-                if(_player.GameplayTarget.Valid&&Vector3.Distance(hit.position,_player.GameplayTarget.Feet)<3)continue;
-                CreateEnemy(0,_initialRemaining==1,hit.position,true);_initialRemaining--;spawned=true;break;
+                ActivateEnemy(enemy);
             }
-            if(!spawned)break;
         }
+
         CheckClear();
     }
-    private void OnEnemyDied(Health health){health.Died-=OnEnemyDied;_living.Remove(health);CheckClear();}
-    private void CheckClear(){if(Playing&&_rooms[_active].Visited&&_initialRemaining==0&&_living.Count==0&&(_active>0||GraceRemaining<=0))_rooms[_active].SetCleared(true);}
+
+    private void OnEnemyDied(Health health)
+    {
+        health.Died -= OnEnemyDied;
+        if (_living.Remove(health))
+        {
+            _defeatedInRoom++;
+        }
+
+        CheckClear();
+    }
+
+    private void CheckClear()
+    {
+        if (!Playing || !_rooms[_active].Visited)
+        {
+            return;
+        }
+
+        bool requirementMet = _active == 0
+            ? GraceRemaining <= 0
+            : _defeatedInRoom >= 1 && _living.Count == 0;
+
+        if (requirementMet)
+        {
+            _rooms[_active].SetCleared(true);
+        }
+    }
     private void OnPlayerDied(Health health)=>SetState(RunState.Defeated);
     private void SetState(RunState state){State=state;_player.Playing=Playing;_player.Buffs.Playing=Playing;}
     private void NewRun()
@@ -155,7 +187,7 @@ private MonsterBrain CreateEnemy(int index,bool flying,Vector3 point,bool active
         BeforeResetRun?.Invoke();
         foreach(var enemy in _spawned)if(enemy!=null){enemy.Health.Died-=OnEnemyDied;enemy.gameObject.SetActive(false);Destroy(enemy.gameObject);}
         _spawned.Clear();_living.Clear();foreach(var room in _rooms)room.ResetRoom();
-        _active=0;_nextSpawn=0;_graceEnd=Time.time+_startingGrace;
+        _active=0;_nextSpawn=0;_graceEnd=Time.time+Mathf.Max(30f, _startingGrace);
         _player.ResetCombat();_player.Buffs.ResetBuffs();_player.PlayerHealth.ResetHealth();SetState(RunState.Playing);
         _scrying.SelectRoom(0);ResetRun?.Invoke();BeginRoom(0);
     }
