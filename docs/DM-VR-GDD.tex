@@ -3,43 +3,39 @@
 
 
 \usepackage{url}
+\usepackage{graphicx}
 \sloppy
 \setlength{\parindent}{0pt}\setlength{\parskip}{6pt}
 \begin{document}
 \begin{center}{\LARGE\bfseries DM-VR Game Design Document}\\[4pt]
 Chris Agrella, Eddy Ding, Edmund Hattle, and Al Pagar\\
 COMP 590 project report\end{center}
+\textbf{Video walkthrough:} \url{https://www.youtube.com/watch?v=y_hvj6w0UKI}
 \section*{Executive summary}
 DM-VR is a local, asymmetric two-player fantasy dungeon game. One player wears a VR headset and tries to survive a sequence of rooms to reach a prize; the other uses a PC view to prepare monsters and traps ahead of them. The intended audience is a pair of players who enjoy competitive party games and action games, with one player willing to move and fight in VR. The setting is a stylized stone keep with themed rooms, torches, and low-poly fantasy characters. The premise is simple: an adventurer enters a dungeon controlled by an opposing dungeon master.
 
 The project draws on the asymmetric roles in \textit{VR The Diner Duo} and \textit{Keep Talking and Nobody Explodes}, where players see and do different things, and the direct VR-versus-PC competition of \textit{DAVIGO: VR vs. PC} [1--3]. DM-VR uses differing perspectives for an adversarial dungeon encounter: the PC player anticipates the adventurer's route while the VR player responds at ground level.
 
 \begin{center}
-\fbox{\begin{minipage}{0.43\textwidth}\centering\textbf{VR adventurer}\\Move, swing, block, survive\\Reach the final pedestal\end{minipage}}\quad
-\fbox{\begin{minipage}{0.43\textwidth}\centering\textbf{PC dungeon master}\\Choose views, place defenses\\Try to defeat the adventurer\end{minipage}}\\[5pt]
-\small Figure 1. The roles share one dungeon but have different views and actions. Original diagram.
+\includegraphics[width=0.31\textwidth]{level_screenshots/01-scrying-keep.png}\hfill
+\includegraphics[width=0.31\textwidth]{level_screenshots/06-runic-library.png}\hfill
+\includegraphics[width=0.31\textwidth]{level_screenshots/10-crown-sanctum.png}\\
+\small Figure 1. The scrying keep, runic library, and crown sanctum.
 \end{center}
 \section*{Gameplay and level design}
 The dungeon runs through ten connected spaces, from a keep through themed areas such as an armory, crypt, library, forge, and crown sanctum. The VR player starts with 100 health, fights enemies and proceeds through gates toward the golden pedestal beyond the last room. Reaching it after clearing the final room is the VR win condition; losing all health gives the PC player the win. A restart resets the run, health, placements and pickups.
 
-The PC player prepares future rooms with chest monsters, hovering beholders and floor traps. Each room has a limited placement budget, and separate cooldowns slow enemy and trap placement. This gives the desktop player a planning problem while leaving the adventurer a chance to respond. Random healing and temporary damage or protection pickups can change an encounter.
+The PC player prepares future rooms with chest monsters, hovering beholders and floor traps. Each room has a limited placement budget, and separate cooldowns slow enemy and trap placement. The dungeon master can also launch poison and boulder attacks in the adventurer's current room. Random healing and temporary damage or protection pickups can change an encounter.
 \newpage
 \section*{Mechanics and implementation}
 The Unity scene uses separate cameras and presentation layers for the PC and VR views. Room objects track progress, while a run controller manages encounters, gates, outcomes and restart. The opening gate opens after a 30-second grace period; later rooms require at least one enemy defeat and no living encounter enemies. If the PC player has left a later room empty, they can place its first enemy after the adventurer enters.
 
-A room allows up to three enemy placements and three traps, with an eight-second cooldown for each placement category. Placement validation checks the room and floor, obstacles and protected areas. A visible marked pressure plate shows each trap's danger area. A trap arms after a delay, triggers once and deals 15 damage. Enemy behavior uses Unity navigation for pursuit; the beholder's visible body hovers while collision checks constrain it near walls and ceilings. Enemies have health, attack timing and defeat animations.
+A room allows up to three enemy placements and three traps, with an eight-second cooldown for each placement category. Placement validation checks the room and floor, obstacles and protected areas. A visible marked pressure plate shows each trap's danger area. A trap arms after a delay, triggers once and deals 15 damage. Poison warns before damaging a floor area over time; a boulder warns before rolling down a selected lane and damaging the player once. Each has a separate cooldown. Enemy behavior uses Unity navigation for pursuit; the beholder's visible body hovers while collision checks constrain it near walls and ceilings. Enemies have health, attack timing and defeat animations.
 
 The sword responds to tracked movement: an idle blade does not damage an enemy, and a swing is checked against targets and walls. The shield blocks attacks when held between the attacker and the player with the correct orientation; it does not block floor traps. Heals restore 25 health, the damage pickup grants a temporary 1.5-times multiplier, and protection temporarily halves unblocked damage. Buffs refresh rather than stack.
 
-\begin{center}
-\fbox{\parbox{0.19\textwidth}{\centering\textbf{Start}\\100 health}}
-$\rightarrow$ \fbox{\parbox{0.19\textwidth}{\centering\textbf{Encounters}\\Fight and avoid traps}}
-$\rightarrow$ \fbox{\parbox{0.19\textwidth}{\centering\textbf{Advance}\\Clear rooms}}
-$\rightarrow$ \fbox{\parbox{0.19\textwidth}{\centering\textbf{Goal}\\Reach pedestal}}\\[6pt]
-\small Figure 2. Intended run progression. Health reaching zero ends the run in defeat. Original diagram.
-\end{center}
 \section*{User interface and controls}
-The desktop player uses Q/E to change rooms and A/D to change viewpoints. Buttons select a chest monster, beholder or trap; a left click places it on a valid floor location, and right click or Escape cancels. Colored footprints and status text communicate placement validity and room limits. The PC sees room-specific camera views and can restart the run.
+The desktop player uses Q/E to change rooms and A/D to change viewpoints. Buttons select a chest monster, beholder, trap, poison or boulder; a left click chooses a valid floor location, and right click or Escape cancels. Colored footprints and status text communicate placement validity and room limits. The PC sees room-specific camera views and can restart the run.
 
 The VR player uses tracked head and hands, controller locomotion and teleport interaction to navigate. The right hand holds the sword and the left holds the shield. A wrist health display and combat feedback keep information near the action.
 \newpage
@@ -51,13 +47,12 @@ We created the dungeon layout and themed room dressing, gameplay scripts, placem
 \section*{Evaluation and future work}
 Our original minimum goals were concurrent independent PC and VR control, VR combat with monsters, and PC trap placement. We implemented each of these systems. Our earlier automated checks used controlled poses on a previous ruleset, so those results do not establish the quality of the current two-player headset experience.
 
-Coordinating a tracked VR player, a separate PC camera and placement rules in one shared scene is a significant technical challenge. Navigation and collision also require special treatment for a hovering enemy, gates and room boundaries. A room that needs a PC-placed enemy to clear can stall if the desktop player does not place one.
+An unexpected challenge was coordinating a tracked VR player, a separate PC camera and placement rules in one shared scene, including tracking loss and invalid placements. Navigation and collision also require special treatment for a hovering enemy, gates and room boundaries. A room that needs a PC-placed enemy to clear can stall if the desktop player does not place one.
 
-We designed the two roles around distinct decisions: the dungeon master plans encounters while the adventurer moves and fights at their own scale. We think this combination has the potential to make a fun competitive game, although its fairness and pacing need two-player testing. We are satisfied that we implemented the original minimum and built a complete dungeon prototype.
+We are happy with what we accomplished in the time available and think the game is fun because the two players share an experience and react to each other. Although their immediate goals are opposed, the collaboration involved in playing together and their different perspectives make encounters engaging: the dungeon master plans challenges while the adventurer fights through them. Further playtesting would help us assess fairness and pacing.
 
 With more time, we would run repeated headset playtests, calibrate the sword and shield, tune trap visibility and placement limits, add onboarding and refine the audio mix, and expand monster and trap variety. We would also test comfort, frame timing, both result screens and restart.
 
-\textbf{Video walkthrough: TODO}
 \newpage
 \section*{Sources and attribution}
 \small
@@ -81,6 +76,6 @@ With more time, we would run repeated headset playtests, calibrate the sword and
 
 [10] Receptron, \textit{mulmocast-media}, Kenney sound-effects mirror. \url{https://github.com/receptron/mulmocast-media/tree/main/soundeffects/kenney}
 
-Project sources: \texttt{docs/COMP590 Project Pitch.pdf}, \texttt{docs/PLAN.md}, \texttt{docs/TODO.md}, \texttt{Assets/DMVRGame/Dungeon/README.md}, and the corresponding Unity scene and gameplay scripts. The pitch establishes the initial concept and minimum goals; the scene and scripts describe the current implementation. The two diagrams in this report were made for this document.
+Project sources: \texttt{docs/COMP590 Project Pitch.pdf}, \texttt{docs/PLAN.md}, \texttt{docs/TODO.md}, \texttt{Assets/DMVRGame/Dungeon/README.md}, and the corresponding Unity scene and gameplay scripts. The pitch establishes the initial concept and minimum goals; the scene and scripts describe the current implementation. The screenshots show our dungeon level designs.
 \end{document}
 
