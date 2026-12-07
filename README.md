@@ -22,3 +22,20 @@ The roadmap and task list capture planning and may not reflect every implementat
 ## Audio
 
 Gameplay uses a shared mix with spatial sounds centered on the VR headset, alongside PC interface cues and music. To also hear it through a PC-connected speaker when using Quest Link or Air Link, follow the [audio setup instructions](DEV-SETUP.md#audio-testing). Headset playback has been reported working; simultaneous speaker playback and the two-player mix still need verification.
+
+## Asset Citations
+
+Player Character Prefab
+https://assetstore.unity.com/packages/3d/characters/humanoids/fantasy/lowpo-mercenary-company-low-poly-characters-weapons-395164
+
+Monster Prefabs
+https://assetstore.unity.com/packages/3d/characters/creatures/rpg-monster-partners-pbr-polyart-168251
+
+Sword Prefab
+https://assetstore.unity.com/packages/3d/props/weapons/3d-low-poly-fantasy-swords-pack-320189
+
+Shield Prefab
+https://assetstore.unity.com/packages/3d/props/weapons/3d-low-poly-shields-239460
+
+
+
