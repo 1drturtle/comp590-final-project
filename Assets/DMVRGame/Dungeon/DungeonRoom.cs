@@ -40,6 +40,7 @@ public class DungeonRoom : MonoBehaviour
     public void SetTrapSafeZones(Bounds[] zones) => _trapSafeZones = zones;
 
     public string Title => _title;
+    public Vector3 GatePosition => _gate != null ? _gate.transform.position : _bounds.center;
     public Bounds RoomBounds => _bounds;
     public Bounds CorridorBounds => _outgoingCorridor;
     public Transform[] Spawns => _spawns;

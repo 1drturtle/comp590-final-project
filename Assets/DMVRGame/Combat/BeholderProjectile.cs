@@ -61,7 +61,7 @@ public class BeholderProjectile : MonoBehaviour
         Vector3 to = from + _direction * distance;
         if (_target.Blocks(from, to))
         {
-            CombatSignals.Show("BLOCK!", to, Color.cyan);
+            _target.ReportBlock(to);
             Destroy(gameObject);
             return;
         }
@@ -74,12 +74,16 @@ public class BeholderProjectile : MonoBehaviour
         {
             // Preserve the existing shield, protection buffs and damage validation.
             _target.ReceiveAttack(_damage, closest - _direction * _radius, reach + _radius);
+            GameplaySoundSignals.Emit(GameSound.ProjectileImpact, closest);
             Destroy(gameObject);
             return;
         }
 
         transform.position = to;
         if (wall)
+        {
+            GameplaySoundSignals.Emit(GameSound.ProjectileImpact, transform.position);
             Destroy(gameObject);
+        }
     }
 }

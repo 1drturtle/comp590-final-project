@@ -41,3 +41,14 @@ unity setup codex
 ```
 
 See Unity's [CLI integration instructions](https://github.com/Unity-Technologies/skills/blob/main/skills/unity-cli/references/integration-advanced.md) for setup details. The CLI was not found on PATH in the inspected shell, although the Unity plugin and its `unity-cli` skill were available. Driving a running Unity Editor through the CLI requires the project to have Unity's `com.unity.pipeline` package; see the CLI skill before adding it to a project.
+
+## Audio testing
+
+To play the shared mix through both the headset and a speaker connected to the PC:
+
+1. Connect the speaker and select it as the default output in **Windows Settings → System → Sound → Output**.
+2. Connect the headset using Quest Link or Air Link and open the **Meta Horizon Link** desktop app.
+3. Under **Devices**, select the headset and find its audio settings. Keep the headset selected for VR audio and enable **Hear VR Audio from Computer**, if available. Labels may differ by app version.
+4. Start the game and check both outputs. If the speaker is silent, check its Windows volume and default output, then restart Link and the game.
+
+The PC and headset hear the same mix; spatial sounds follow the VR player's head, including when the PC player changes camera views. Headset playback has been reported working. Verify mirroring, direction, and mix balance with both players on the demo hardware.

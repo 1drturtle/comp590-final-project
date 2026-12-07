@@ -44,8 +44,14 @@ public abstract class RealtimeAttackEffect : MonoBehaviour
 
     public void Cancel()
     {
+        GameplaySoundSignals.StopLoops(transform);
         gameObject.SetActive(false);
         Destroy(gameObject);
+    }
+
+    protected virtual void OnDisable()
+    {
+        GameplaySoundSignals.StopLoops(transform);
     }
 
     protected virtual void OnDestroy()

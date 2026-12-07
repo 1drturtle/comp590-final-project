@@ -66,6 +66,7 @@ GameObject:
   - component: {fileID: 3943481294399176172}
   - component: {fileID: 2491220740207907365}
   - component: {fileID: 6721013954788616576}
+  - component: {fileID: 6207804926750685486}
   m_Layer: 13
   m_Name: BeholderEnemy
   m_TagString: Untagged
@@ -149,6 +150,20 @@ MonoBehaviour:
   _walls:
     serializedVersion: 2
     m_Bits: 1
+--- !u!114 &6207804926750685486
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7481580879481953287}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8701010fb9744194987a32ff450da057, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterAudioMotion
+  _monster: {fileID: 6721013954788616576}
+  _agent: {fileID: 2491220740207907365}
 --- !u!1001 &1900452959740783873
 PrefabInstance:
   m_ObjectHideFlags: 0

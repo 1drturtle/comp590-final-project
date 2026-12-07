@@ -116,7 +116,14 @@ public class CursorPlacementController : MonoBehaviour
 
     private void OnClick(InputAction.CallbackContext context) => _pending = true;
 
-    private void OnCancel(InputAction.CallbackContext context) => Cancel();
+    private void OnCancel(InputAction.CallbackContext context)
+    {
+        if (Selected != Tool.None)
+        {
+            GameplaySoundSignals.Emit(GameSound.Cancel, Vector3.zero);
+        }
+        Cancel();
+    }
 
     private void OnRoom(int room) => Cancel();
 
@@ -129,6 +136,7 @@ public class CursorPlacementController : MonoBehaviour
     public void Select(Tool tool)
     {
         Selected = tool;
+        GameplaySoundSignals.Emit(GameSound.Select, Vector3.zero);
         _selectedFrame = Time.frameCount;
         _pending = false;
         Status = "Click floor to place " + tool + " - right-click/Esc cancels";
@@ -255,16 +263,28 @@ public class CursorPlacementController : MonoBehaviour
         if (_pending)
         {
             _pending = false;
-            if (!valid || Time.frameCount <= _selectedFrame + 1)
+            if (Time.frameCount <= _selectedFrame + 1)
+            {
                 return;
+            }
+            if (!valid)
+            {
+                if (reason != "Pointer over UI" && reason != "Outside PC camera")
+                {
+                    GameplaySoundSignals.Emit(GameSound.Reject, Vector3.zero);
+                }
+                return;
+            }
+            bool placed;
             if (Selected == Tool.Poison)
-                _attacks.TryCastPoison(_scrying.SelectedRoomIndex, point, out reason);
+                placed = _attacks.TryCastPoison(_scrying.SelectedRoomIndex, point, out reason);
             else if (Selected == Tool.Boulder)
-                _attacks.TryCastBoulder(_scrying.SelectedRoomIndex, point, out reason);
+                placed = _attacks.TryCastBoulder(_scrying.SelectedRoomIndex, point, out reason);
             else if (Selected == Tool.Trap)
-                _traps.TryPlace(_scrying.SelectedRoomIndex, point, out reason);
+                placed = _traps.TryPlace(_scrying.SelectedRoomIndex, point, out reason);
             else
-                _run.TryPlaceEnemy(_scrying.SelectedRoomIndex, Selected == Tool.Beholder, point, out reason);
+                placed = _run.TryPlaceEnemy(_scrying.SelectedRoomIndex, Selected == Tool.Beholder, point, out reason);
+            GameplaySoundSignals.Emit(placed ? GameSound.Confirm : GameSound.Reject, Vector3.zero);
             Status = reason;
         }
     }

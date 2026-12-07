@@ -84,7 +84,12 @@ public class ScryingCameraController : MonoBehaviour
             return;
         }
 
+        bool changed = viewpointIndex != index || pcCamera.transform.position != room.viewpoints[index].position;
         viewpointIndex = index;
+        if (changed && Time.timeSinceLevelLoad > 0.5f)
+        {
+            GameplaySoundSignals.Emit(GameSound.ViewChange, Vector3.zero);
+        }
         var view = room.viewpoints[index];
         pcCamera.transform.SetPositionAndRotation(view.position, view.rotation);
         selectionLabel.text = room.roomName;

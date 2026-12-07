@@ -114,6 +114,7 @@ public class FloorTrap : MonoBehaviour
         }
 
         _consumed = true;
+        GameplaySoundSignals.Emit(GameSound.Trap, transform.position);
         _run.Player.ReceiveEnvironmentalDamage(_damage, transform.position);
         CombatSignals.Show(
             "TRAP!",

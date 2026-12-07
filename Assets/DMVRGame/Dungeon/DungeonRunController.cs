@@ -63,6 +63,7 @@ public class DungeonRunController : MonoBehaviour
         _graceEnd;
     public event Action BeforeResetRun;
     public event Action ResetRun;
+    public event Action<RunState> StateChanged;
     public event Action<MonsterBrain> EnemySpawned;
     public event Action<bool> PlacementToolRequested;
     public RunState State { get; private set; } = RunState.Restarting;
@@ -349,6 +350,7 @@ public class DungeonRunController : MonoBehaviour
         State = state;
         _player.Playing = Playing;
         _player.Buffs.Playing = Playing;
+        StateChanged?.Invoke(state);
     }
 
     private void NewRun()

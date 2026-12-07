@@ -97,6 +97,7 @@ public class MonsterBrain : MonoBehaviour
     }
 
     public bool EncounterActive { get; private set; }
+    public bool TargetActive => _target != null && _target.Playing && _target.GameplayTarget.Valid;
     public DungeonRoom Room => _room;
 
     public void Prepare(VRCombatRig target, DungeonRoom room, Vector3 point)
@@ -107,6 +108,10 @@ public class MonsterBrain : MonoBehaviour
 
     public void SetEncounterActive(bool active)
     {
+        if (active && !EncounterActive)
+        {
+            GameplaySoundSignals.Emit(_flying ? GameSound.BeholderWake : GameSound.ChestWake, transform.position);
+        }
         EncounterActive = active;
         _health.Damageable = active && _health.Alive;
         _agent.enabled = active && _health.Alive;
@@ -163,10 +168,12 @@ public class MonsterBrain : MonoBehaviour
                         {
                             var projectile = Instantiate(_projectilePrefab, origin, Quaternion.LookRotation(direction));
                             projectile.Launch(this, _target, direction, _attackDamage, _walls);
+                            GameplaySoundSignals.Emit(GameSound.BeholderAttack, AttackOrigin);
                         }
                     }
                     else
                     {
+                        GameplaySoundSignals.Emit(GameSound.ChestAttack, AttackOrigin);
                         _target.ReceiveAttack(_attackDamage, AttackOrigin, _reach);
                     }
                 }
@@ -196,6 +203,7 @@ public class MonsterBrain : MonoBehaviour
                 transform.rotation = Quaternion.LookRotation(dir);
             }
 
+            GameplaySoundSignals.Emit(_flying ? GameSound.BeholderWindup : GameSound.ChestWindup, AttackOrigin);
             _phase = AttackPhase.Windup;
             _phaseEnd = Time.time + _windup;
             Play("Attack");
@@ -287,6 +295,10 @@ public class MonsterBrain : MonoBehaviour
 
     private void OnDamage(float amount, Vector3 point)
     {
+        if (_health.Alive)
+        {
+            GameplaySoundSignals.Emit(_flying ? GameSound.BeholderHurt : GameSound.ChestHurt, point);
+        }
         CombatSignals.Show(Mathf.RoundToInt(amount) + "!", point, new Color(1, 0.65f, 0.05f));
         if (_health.Alive)
         {
@@ -298,6 +310,8 @@ public class MonsterBrain : MonoBehaviour
 
     private void OnDeath(Health h)
     {
+        GameplaySoundSignals.StopLoops(transform);
+        GameplaySoundSignals.Emit(_flying ? GameSound.BeholderDeath : GameSound.ChestDeath, transform.position);
         foreach (var c in _hurtboxes)
         {
             c.enabled = false;

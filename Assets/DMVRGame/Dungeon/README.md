@@ -39,3 +39,7 @@ The campaign uses AI Navigation 2.0.16. Its navigation surface uses Default-laye
 ## Verification
 
 Earlier Play Mode checks covered a previous automatic-wave ruleset using controlled poses. They do not establish that the current preparation and room-clear rules work through a full match. Test simultaneous PC/headset input, all ten rooms, both outcomes and restart on the current build. Real sword motion, shield alignment, tracking recovery, HUD readability, comfort, and frame timing also require headset validation.
+
+## Audio
+
+The scene uses the VR center-eye listener and a shared mix for PC interface feedback, combat, hazards, pickups, progression, footsteps, music and room ambience. Audio cue assets and the DMVR mixer are in `Assets/DMVRGame/Audio`. Kenney CC0 recordings and original synthesized clips are credited in the audio folder. For Quest Link/Air Link speaker mirroring, see the [developer setup guide](../../../DEV-SETUP.md#audio-testing). Headset playback has been reported working; direction, speaker mirroring, mix balance and performance require a two-player playtest.

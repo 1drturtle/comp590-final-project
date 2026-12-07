@@ -149,6 +149,13 @@ public class VRCombatRig : MonoBehaviour
 
     private void OnLocomotion(Oculus.Interaction.Locomotion.LocomotionEvent e, Pose pose)
     {
+        if (Playing && GameplayTarget.Valid
+            && (e.Translation == Oculus.Interaction.Locomotion.LocomotionEvent.TranslationType.Absolute
+                || e.Translation == Oculus.Interaction.Locomotion.LocomotionEvent.TranslationType.AbsoluteEyeLevel))
+        {
+            GameplaySoundSignals.Emit(GameSound.Teleport, pose.position);
+        }
+
         if (
             e.Translation == Oculus.Interaction.Locomotion.LocomotionEvent.TranslationType.Absolute
             || e.Translation
@@ -256,6 +263,7 @@ public class VRCombatRig : MonoBehaviour
             {
                 _slashing = true;
                 _slashStart = Time.time;
+                GameplaySoundSignals.Emit(GameSound.Swing, _sword.transform.position);
                 _hitThisSlash.Clear();
             }
             // One sustained swing does not repeatedly hit the same enemy.
@@ -320,6 +328,7 @@ public class VRCombatRig : MonoBehaviour
             return;
         if (health.Damage(_baseDamage * _buffs.DamageMultiplier, point))
         {
+            GameplaySoundSignals.Emit(GameSound.SwordHit, point);
             _hitThisSlash.Add(health);
             _lastHits[health] = Time.time;
         }
@@ -355,10 +364,16 @@ public class VRCombatRig : MonoBehaviour
             return false;
         if (Blocks(attackOrigin, target))
         {
-            CombatSignals.Show("BLOCK!", _shield.transform.position, Color.cyan);
+            ReportBlock(_shield.transform.position);
             return false;
         }
         return _health.Damage(damage * _buffs.ProtectionMultiplier, target);
+    }
+
+    public void ReportBlock(Vector3 point)
+    {
+        CombatSignals.Show("BLOCK!", point, Color.cyan);
+        GameplaySoundSignals.Emit(GameSound.Block, point);
     }
 
     public void ResetSwordHistory()

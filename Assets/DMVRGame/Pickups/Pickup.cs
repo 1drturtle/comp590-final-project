@@ -66,6 +66,8 @@ public class Pickup : MonoBehaviour
         if (_kind == Kind.Protection)
             player.Buffs.GrantProtection();
         _consumed = true;
+        GameplaySoundSignals.Emit(_kind == Kind.Heal ? GameSound.Heal
+            : _kind == Kind.Damage ? GameSound.DamageBoost : GameSound.Protection, transform.position);
         CombatSignals.Show(
             Label,
             transform.position,

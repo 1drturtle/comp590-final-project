@@ -44,7 +44,7 @@ The desktop player uses Q/E to change rooms and A/D to change viewpoints. Button
 The VR player uses tracked head and hands, controller locomotion and teleport interaction to navigate. The right hand holds the sword and the left holds the shield. A wrist health display and combat feedback keep information near the action.
 \newpage
 \section*{Audio and assets}
-We use visual feedback to communicate combat and placement events. We did not add music or game-specific sound effects.
+The game uses a shared audio mix centered on the VR headset, with positional combat and hazard sounds, PC interface feedback, room ambience, and music. Visual feedback remains available for both roles. Downloaded sound effects come from Kenney's \textit{RPG Audio}, \textit{Impact Sounds}, and \textit{Interface Sounds} packs [7--9], which are licensed under Creative Commons Zero (CC0). The clips were obtained unmodified from the public mirror in [10]. The remaining effects, ambience, and music were synthesized for this project using \texttt{tools/generate\_audio.py} without downloaded samples.
 
 We created the dungeon layout and themed room dressing, gameplay scripts, placement rules, combat presentation, pickup logic and role-specific UI. We also adapted third-party models and animations. Dungeon Mason's \textit{RPG Monster Partners PBR Polyart} supplies the chest monster and beholder models and animations [4]. Waycore Studio's \textit{3D Low Poly Fantasy Swords Pack} supplies a sword model [5]. Standout7's \textit{LOWPO Mercenary Company} supplies the Mercenary Swordsman avatar [6]. Unity and Meta packages provide the engine, input, navigation and XR interaction infrastructure.
 
@@ -55,7 +55,7 @@ Coordinating a tracked VR player, a separate PC camera and placement rules in on
 
 We designed the two roles around distinct decisions: the dungeon master plans encounters while the adventurer moves and fights at their own scale. We think this combination has the potential to make a fun competitive game, although its fairness and pacing need two-player testing. We are satisfied that we implemented the original minimum and built a complete dungeon prototype.
 
-With more time, we would run repeated headset playtests, calibrate the sword and shield, tune trap visibility and placement limits, add audio and onboarding, and expand monster and trap variety. We would also test comfort, frame timing, both result screens and restart.
+With more time, we would run repeated headset playtests, calibrate the sword and shield, tune trap visibility and placement limits, add onboarding and refine the audio mix, and expand monster and trap variety. We would also test comfort, frame timing, both result screens and restart.
 
 \textbf{Video walkthrough: TODO}
 \newpage
@@ -72,6 +72,14 @@ With more time, we would run repeated headset playtests, calibrate the sword and
 [5] Waycore Studio, \textit{3D Low Poly Fantasy Swords Pack}, Unity Asset Store. \url{https://assetstore.unity.com/packages/3d/props/weapons/3d-low-poly-fantasy-swords-pack-320189}
 
 [6] Standout7, \textit{LOWPO Mercenary Company}. \url{https://assetstore.unity.com/publishers/122440}
+
+[7] Kenney, \textit{RPG Audio}, CC0. \url{https://kenney.nl/assets/rpg-audio}
+
+[8] Kenney, \textit{Impact Sounds}, CC0. \url{https://kenney.nl/assets/impact-sounds}
+
+[9] Kenney, \textit{Interface Sounds}, CC0. \url{https://kenney.nl/assets/interface-sounds}
+
+[10] Receptron, \textit{mulmocast-media}, Kenney sound-effects mirror. \url{https://github.com/receptron/mulmocast-media/tree/main/soundeffects/kenney}
 
 Project sources: \texttt{docs/COMP590 Project Pitch.pdf}, \texttt{docs/PLAN.md}, \texttt{docs/TODO.md}, \texttt{Assets/DMVRGame/Dungeon/README.md}, and the corresponding Unity scene and gameplay scripts. The pitch establishes the initial concept and minimum goals; the scene and scripts describe the current implementation. The two diagrams in this report were made for this document.
 \end{document}

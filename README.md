@@ -18,3 +18,7 @@ The first gate opens after a 30-second grace period. Later rooms require at leas
 - [Developer tooling setup](DEV-SETUP.md)
 
 The roadmap and task list capture planning and may not reflect every implementation change. A complete two-player playtest of the current rules and headset calibration remains necessary.
+
+## Audio
+
+Gameplay uses a shared mix with spatial sounds centered on the VR headset, alongside PC interface cues and music. To also hear it through a PC-connected speaker when using Quest Link or Air Link, follow the [audio setup instructions](DEV-SETUP.md#audio-testing). Headset playback has been reported working; simultaneous speaker playback and the two-player mix still need verification.

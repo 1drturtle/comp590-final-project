@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 5334401021016201219}
   - component: {fileID: 9222342001519294922}
   - component: {fileID: 1111003517301517598}
+  - component: {fileID: 2109837706808310257}
   m_Layer: 13
   m_Name: ChestEnemy
   m_TagString: Untagged
@@ -49,7 +50,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Health
   _maximum: 60
-  _enemy: 1
 --- !u!135 &5334401021016201219
 SphereCollider:
   m_ObjectHideFlags: 0
@@ -113,9 +113,25 @@ MonoBehaviour:
   _windup: 0.6
   _recovery: 1.4
   _hoverRadius: 0.6
+  _projectilePrefab: {fileID: 0}
+  _projectileSpawnOffset: 0.7
   _walls:
     serializedVersion: 2
     m_Bits: 1
+--- !u!114 &2109837706808310257
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9022102539917714285}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8701010fb9744194987a32ff450da057, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterAudioMotion
+  _monster: {fileID: 1111003517301517598}
+  _agent: {fileID: 9222342001519294922}
 --- !u!1001 &3986491317604037408
 PrefabInstance:
   m_ObjectHideFlags: 0

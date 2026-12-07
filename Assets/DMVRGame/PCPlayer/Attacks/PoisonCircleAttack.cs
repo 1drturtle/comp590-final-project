@@ -18,6 +18,7 @@ public class PoisonCircleAttack : RealtimeAttackEffect
     protected override void Begin()
     {
         _cloud.SetActive(false);
+        GameplaySoundSignals.Emit(GameSound.PoisonWarning, StartPoint);
         _ring.startColor = _ring.endColor = Color.yellow;
         CombatSignals.Show("POISON INCOMING", StartPoint + Vector3.up * 0.6f, Color.yellow);
     }
@@ -29,6 +30,7 @@ public class PoisonCircleAttack : RealtimeAttackEffect
         if (!_active)
         {
             _active = true;
+            GameplaySoundSignals.StartLoop(GameSound.PoisonLoop, transform);
             _cloud.SetActive(true);
             _ring.startColor = _ring.endColor = Color.green;
         }

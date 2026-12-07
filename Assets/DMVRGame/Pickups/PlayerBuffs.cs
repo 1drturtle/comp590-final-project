@@ -20,8 +20,14 @@ public class PlayerBuffs : MonoBehaviour
     {
         if (!Playing)
             return;
+        bool hadDamage = DamageSeconds > 0;
+        bool hadProtection = ProtectionSeconds > 0;
         DamageSeconds = Mathf.Max(0, DamageSeconds - Time.deltaTime);
         ProtectionSeconds = Mathf.Max(0, ProtectionSeconds - Time.deltaTime);
+        if ((hadDamage && DamageSeconds == 0) || (hadProtection && ProtectionSeconds == 0))
+        {
+            GameplaySoundSignals.Emit(GameSound.BuffExpired, transform.position);
+        }
     }
 
     public void GrantDamage() => DamageSeconds = _duration;
